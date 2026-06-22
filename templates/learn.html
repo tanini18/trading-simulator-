@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>TradeLearn — Learn</title>
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box}
+    body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+         background:#0b0f1a;color:#e2e8f0;min-height:100vh}
+    nav{background:#141824;border-bottom:1px solid #1e2a3a;padding:0 1.5rem;
+        height:52px;display:flex;align-items:center;justify-content:space-between}
+    .logo{font-size:1.1rem;font-weight:800;color:#00d4aa}
+    .back{background:none;border:1px solid #1e2a3a;color:#64748b;padding:.3rem .75rem;
+          border-radius:6px;cursor:pointer;font-size:.82rem}
+    .back:hover{border-color:#00d4aa;color:#00d4aa}
+    .page{max-width:800px;margin:2rem auto;padding:0 1.5rem}
+    h1{font-size:1.6rem;font-weight:800;margin-bottom:.4rem}
+    .subtitle{color:#64748b;margin-bottom:2rem;font-size:.9rem}
+
+    /* Category filter */
+    .filters{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1.75rem}
+    .filter{background:none;border:1px solid #1e2a3a;color:#64748b;padding:.35rem .85rem;
+            border-radius:20px;cursor:pointer;font-size:.8rem;transition:all .2s}
+    .filter.on{background:#3b82f6;border-color:#3b82f6;color:#fff}
+
+    /* Term cards */
+    .terms{display:grid;gap:.75rem}
+    .term{background:#141824;border:1px solid #1e2a3a;border-radius:10px;
+          padding:1rem 1.25rem;transition:border-color .2s}
+    .term:hover{border-color:#3b82f6}
+    .term-head{display:flex;align-items:center;gap:.75rem;margin-bottom:.5rem}
+    .term-word{font-size:1rem;font-weight:700;color:#e2e8f0}
+    .term-cat{font-size:.7rem;background:#1a2030;border:1px solid #1e2a3a;
+              padding:2px 7px;border-radius:20px;color:#64748b}
+    .term-def{font-size:.85rem;color:#94a3b8;line-height:1.6;margin-bottom:.5rem}
+    .term-example{font-size:.8rem;background:#1a2030;border-left:3px solid #3b82f6;
+                  padding:.5rem .75rem;border-radius:0 6px 6px 0;color:#64748b;
+                  line-height:1.5}
+    .term-example b{color:#e2e8f0}
+
+    .hidden{display:none}
+  </style>
+</head>
+<body>
+<nav>
+  <span class="logo">📈 TradeLearn</span>
+  <button class="back" onclick="location.href='/dashboard'">← Back to Dashboard</button>
+</nav>
+
+<div class="page">
+  <h1>📚 Beginner's Trading Glossary</h1>
+  <p class="subtitle">Everything you need to understand intraday trading — explained in plain English.</p>
+
+  <div class="filters">
+    <button class="filter on" onclick="filter('all',this)">All</button>
+    <button class="filter" onclick="filter('basics',this)">Basics</button>
+    <button class="filter" onclick="filter('orders',this)">Order Types</button>
+    <button class="filter" onclick="filter('chart',this)">Charts</button>
+    <button class="filter" onclick="filter('risk',this)">Risk</button>
+    <button class="filter" onclick="filter('pnl',this)">P&L</button>
+  </div>
+
+  <div class="terms" id="terms"></div>
+</div>
+
+<script>
+const glossary = [
+  {
+    word: "Intraday Trading",
+    cat: "basics",
+    def: "Buying and selling a stock within the same trading day. All positions are opened and closed before the market closes (usually 4pm EST). You never hold a stock overnight.",
+    example: "You buy 10 shares of AAPL at 9:30am and sell them at 2:15pm the same day. That is an intraday trade."
+  },
+  {
+    word: "Share",
+    cat: "basics",
+    def: "A single unit of ownership in a company. If Apple has 1 billion shares and you own 1, you own one-billionth of Apple.",
+    example: "You buy <b>5 shares of TSLA at $175</b> → you spend $875 and own a tiny piece of Tesla."
+  },
+  {
+    word: "Market Price",
+    cat: "basics",
+    def: "The current price at which a stock is being traded. It changes constantly during market hours based on supply and demand.",
+    example: "AAPL market price is <b>$185.30</b> right now. If more people want to buy than sell, the price goes up."
+  },
+  {
+    word: "Portfolio",
+    cat: "basics",
+    def: "The collection of all your current open positions (the stocks you currently own or are short-selling).",
+    example: "Your portfolio: <b>5× AAPL</b> and <b>3× NVDA</b>. Your portfolio value is the total market value of all of them."
+  },
+  {
+    word: "Bull Market",
+    cat: "basics",
+    def: "A period when stock prices are generally rising. Investors are optimistic. A 'bull' attacks by thrusting upward.",
+    example: "During a bull market, most stocks go up over weeks or months. Good for BUY positions."
+  },
+  {
+    word: "Bear Market",
+    cat: "basics",
+    def: "A period when stock prices are generally falling (down 20% or more). A 'bear' attacks by swiping downward.",
+    example: "During a bear market, most stocks fall. Good for SELL SHORT positions."
+  },
+  {
+    word: "BUY (Long)",
+    cat: "orders",
+    def: "You buy shares hoping the price will go UP so you can sell them later for a profit. This is the most common type of trade.",
+    example: "You <b>BUY 10 AAPL at $180</b>. Price rises to $190. You sell → profit = (190-180) × 10 = <b>+$100</b>."
+  },
+  {
+    word: "SELL SHORT",
+    cat: "orders",
+    def: "You borrow shares and sell them, hoping the price will go DOWN so you can buy them back cheaper. Advanced strategy — you profit when the stock falls.",
+    example: "You <b>SELL SHORT 10 TSLA at $175</b>. Price drops to $165. You close → profit = (175-165) × 10 = <b>+$100</b>."
+  },
+  {
+    word: "Market Order",
+    cat: "orders",
+    def: "An instruction to buy or sell immediately at the current market price. It executes instantly but you get whatever price the market is at right now.",
+    example: "AAPL is at $185. You place a market order to buy 5 shares → you pay <b>$185 × 5 = $925</b> instantly."
+  },
+  {
+    word: "Stop-Loss",
+    cat: "orders",
+    def: "A safety net price you set. If the stock drops to this price, your trade automatically closes to limit your loss. Essential for risk management.",
+    example: "You buy AAPL at $185 and set stop-loss at <b>$180</b>. If AAPL drops to $180, your trade closes automatically — max loss = $5/share."
+  },
+  {
+    word: "Take-Profit",
+    cat: "orders",
+    def: "A target price you set. When the stock reaches this price, your trade closes automatically and you lock in your profit.",
+    example: "You buy TSLA at $175 and set take-profit at <b>$185</b>. TSLA hits $185 → trade closes, profit locked in automatically."
+  },
+  {
+    word: "Position",
+    cat: "orders",
+    def: "An active trade you have open. A BUY position profits when price goes up. A SELL SHORT position profits when price goes down.",
+    example: "You have an <b>open position: 5× AAPL BUY at $180</b>. This stays open until you close it or a stop/TP triggers."
+  },
+  {
+    word: "Candlestick Chart",
+    cat: "chart",
+    def: "A type of chart that shows price movement over a time period. Each 'candle' has four prices: Open, High, Low, Close. Green candles = price went up. Red candles = price went down.",
+    example: "A <b>5-minute candle</b> shows the price between 9:30am and 9:35am. The body = open to close. The wick = highest and lowest point."
+  },
+  {
+    word: "Open Price",
+    cat: "chart",
+    def: "The price of a stock at the very start of a time period (e.g. the start of a 5-minute candle, or 9:30am for the day).",
+    example: "AAPL opens the day at <b>$184.50</b>. This is the first price anyone paid for AAPL that morning."
+  },
+  {
+    word: "Close Price",
+    cat: "chart",
+    def: "The last price a stock traded at during a time period. For intraday candles, this is the price at the end of that candle's interval.",
+    example: "AAPL's 9:30–9:35am candle closes at <b>$185.20</b>. It went up $0.70 in that 5 minutes."
+  },
+  {
+    word: "Volume",
+    cat: "chart",
+    def: "The number of shares traded in a time period. High volume means lots of people are trading — usually means a more reliable price move.",
+    example: "AAPL volume of <b>5,000,000 shares</b> in an hour is high. Low volume means fewer people are trading and prices can be erratic."
+  },
+  {
+    word: "Support Level",
+    cat: "chart",
+    def: "A price level where a falling stock tends to 'bounce' back up. Think of it as a floor — the stock has trouble falling below it.",
+    example: "TSLA keeps bouncing at <b>$170</b>. Traders call $170 a support level. A good level to place a BUY order."
+  },
+  {
+    word: "Resistance Level",
+    cat: "chart",
+    def: "A price level where a rising stock tends to stall and fall back. Think of it as a ceiling — the stock struggles to break above it.",
+    example: "AAPL keeps stopping at <b>$190</b>. That is resistance. Good level to set a take-profit or close a long position."
+  },
+  {
+    word: "P&L (Profit and Loss)",
+    cat: "pnl",
+    def: "The money you have made or lost on a trade. Shown as a positive number (profit) or negative number (loss).",
+    example: "You bought 10 AAPL at $180, sold at $185. P&L = (185-180) × 10 = <b>+$50 profit</b>. If you sold at $175: P&L = <b>-$50 loss</b>."
+  },
+  {
+    word: "Unrealised P&L",
+    cat: "pnl",
+    def: "The profit or loss on a trade that is still OPEN. It changes every second as the price moves. It only becomes real when you close the trade.",
+    example: "You bought NVDA at $870. It is now at $880. Your <b>unrealised P&L = +$10/share</b>. If you close now, it becomes real profit."
+  },
+  {
+    word: "Realised P&L",
+    cat: "pnl",
+    def: "The actual profit or loss after you close a trade. This money is added to or removed from your balance for real.",
+    example: "You close your NVDA trade at $880 (bought at $870). <b>Realised P&L = +$10/share</b>. Your balance increases by that amount."
+  },
+  {
+    word: "Risk Management",
+    cat: "risk",
+    def: "The practice of limiting how much money you can lose on any single trade or in total. Professionals never risk more than 1-2% of their account on one trade.",
+    example: "You have $10,000. 1% risk = max loss of <b>$100 per trade</b>. If your stop-loss is $5 away, you buy a maximum of 20 shares."
+  },
+  {
+    word: "Volatility",
+    cat: "risk",
+    def: "How much a stock's price moves up and down. High volatility = big, fast price swings. More opportunity but also more risk. Low volatility = slow, steady price movement.",
+    example: "TSLA is <b>highly volatile</b> — it might move $10 in an hour. A utility company might move $0.10. TSLA = higher risk and reward."
+  },
+  {
+    word: "Slippage",
+    cat: "risk",
+    def: "When you get a slightly different price than expected because the market moved in the time between placing and executing your order.",
+    example: "You place a market order when AAPL is at $185.00 but it fills at <b>$185.12</b>. The $0.12 difference is slippage."
+  }
+];
+
+function render(list) {
+  document.getElementById('terms').innerHTML = list.map(t => `
+    <div class="term" data-cat="${t.cat}">
+      <div class="term-head">
+        <span class="term-word">${t.word}</span>
+        <span class="term-cat">${t.cat}</span>
+      </div>
+      <div class="term-def">${t.def}</div>
+      <div class="term-example">📌 Example: ${t.example}</div>
+    </div>
+  `).join('');
+}
+
+function filter(cat, btn) {
+  document.querySelectorAll('.filter').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+  render(cat==='all' ? glossary : glossary.filter(t=>t.cat===cat));
+}
+
+render(glossary);
+</script>
+</body>
+</html>

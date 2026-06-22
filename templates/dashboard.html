@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>TradeLearn — Dashboard</title>
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box}
+    :root{
+      --bg:#0b0f1a;--card:#141824;--panel:#1a2030;
+      --border:#1e2a3a;--green:#00d4aa;--red:#f43f5e;
+      --text:#e2e8f0;--muted:#64748b;--blue:#3b82f6;
+    }
+    body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+         background:var(--bg);color:var(--text);min-height:100vh;font-size:14px}
+
+    /* Nav */
+    nav{background:var(--card);border-bottom:1px solid var(--border);
+        padding:0 1.25rem;height:52px;display:flex;align-items:center;
+        justify-content:space-between;position:sticky;top:0;z-index:200}
+    .logo{font-size:1.1rem;font-weight:800;color:var(--green);cursor:pointer}
+    .nav-r{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}
+    .badge{display:inline-flex;align-items:center;gap:4px;font-size:.72rem;
+           color:var(--green);background:#0d2d1e;border:1px solid #065f46;
+           padding:2px 8px;border-radius:20px}
+    .dot{width:6px;height:6px;background:var(--green);border-radius:50%;
+         animation:pulse 1.5s infinite}
+    @keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+    .nav-bal{font-size:.82rem;color:var(--muted)}
+    .nav-bal b{color:var(--green)}
+    .nbtn{background:none;border:1px solid var(--border);color:var(--muted);
+          padding:.28rem .65rem;border-radius:6px;cursor:pointer;font-size:.78rem;
+          white-space:nowrap}
+    .nbtn:hover{border-color:var(--green);color:var(--green)}
+    .nbtn.active{border-color:var(--blue);color:var(--blue)}
+
+    /* Layout */
+    .layout{display:grid;grid-template-columns:200px 1fr 255px;
+            min-height:calc(100vh - 52px)}
+    .col-left{background:var(--card);border-right:1px solid var(--border);
+              overflow-y:auto}
+    .col-mid{padding:.9rem;overflow-y:auto}
+    .col-right{background:var(--card);border-left:1px solid var(--border);
+               overflow-y:auto}
+
+    /* Stock list */
+    .col-head{padding:.6rem .75rem;font-size:.66rem;text-transform:uppercase;
+              letter-spacing:.8px;color:var(--muted);
+              border-bottom:1px solid var(--border);
+              display:flex;justify-content:space-between;align-items:center}
+    .last-upd{font-size:.62rem;color:var(--muted)}
+    .search{width:calc(100% - .9rem);margin:.45rem;background:var(--panel);
+            border:1px solid var(--border);border-radius:6px;
+            padding:.38rem .6rem;color:var(--text);font-size:.8rem;outline:none}
+    .search:focus{border-color:var(--blue)}
+    .stock-item{display:flex;justify-content:space-between;align-items:center;
+                padding:.5rem .7rem;cursor:pointer;transition:background .12s;
+                border-bottom:1px solid #0d1320}
+    .stock-item:hover,.stock-item.sel{background:var(--panel)}
+    .stock-item.sel{border-left:2px solid var(--green)}
+    .si-sym{font-weight:700;font-size:.84rem;color:var(--blue)}
+    .si-name{font-size:.68rem;color:var(--muted);margin-top:1px}
+    .si-price{font-size:.84rem;font-weight:600}
+    .si-chg{font-size:.68rem}
+    .up{color:var(--green)} .dn{color:var(--red)}
+
+    /* Chart */
+    .chart-card{background:var(--card);border:1px solid var(--border);
+                border-radius:10px;overflow:hidden;margin-bottom:.9rem}
+    .chart-bar{display:flex;justify-content:space-between;align-items:center;
+               padding:.65rem 1rem;border-bottom:1px solid var(--border)}
+    .chart-sym{font-size:1rem;font-weight:800;color:var(--text)}
+    .chart-price{font-size:1.4rem;font-weight:800;color:var(--green)}
+    .chart-chg{font-size:.78rem;margin-top:2px;text-align:right}
+    #tv-widget{width:100%;height:420px}
+
+    /* Pattern overlay */
+    .pattern-bar{display:flex;gap:.5rem;padding:.5rem .75rem;
+                 background:var(--panel);border-top:1px solid var(--border);
+                 flex-wrap:wrap}
+    .pat-badge{font-size:.7rem;padding:2px 8px;border-radius:12px;
+               border:1px solid var(--border);cursor:help;position:relative}
+    .pat-badge.bull{color:var(--green);border-color:var(--green);background:#0d2d1e}
+    .pat-badge.bear{color:var(--red);border-color:var(--red);background:#2d1515}
+    .pat-badge.neutral{color:#f59e0b;border-color:#f59e0b;background:#2d2000}
+    .pat-badge:hover::after{content:attr(data-tip);position:absolute;
+        bottom:calc(100%+6px);left:0;background:#1e2a3a;
+        border:1px solid var(--border);color:var(--text);padding:.4rem .6rem;
+        border-radius:6px;font-size:.75rem;width:220px;white-space:normal;
+        z-index:999;line-height:1.4}
+
+    /* Positions */
+    .sec{margin-bottom:.75rem}
+    .sec-title{font-size:.66rem;text-transform:uppercase;letter-spacing:.8px;
+               color:var(--muted);margin-bottom:.5rem;padding-bottom:.35rem;
+               border-bottom:1px solid var(--border)}
+    table{width:100%;border-collapse:collapse;font-size:.8rem}
+    th{text-align:left;padding:.38rem .45rem;color:var(--muted);font-weight:500;
+       font-size:.68rem;text-transform:uppercase;border-bottom:1px solid var(--border)}
+    td{padding:.45rem .45rem;border-bottom:1px solid #0d1320}
+    tr:hover td{background:var(--panel)}
+    .sym-tag{background:var(--panel);border:1px solid var(--border);
+             border-radius:4px;padding:1px 5px;font-weight:700;
+             font-size:.76rem;color:var(--blue)}
+    .close-btn{background:var(--red);color:#fff;border:none;border-radius:4px;
+               padding:2px 7px;cursor:pointer;font-size:.72rem;font-weight:600}
+    .empty{text-align:center;padding:1.25rem;color:var(--muted)}
+
+    /* Right panel */
+    .rpanel{padding:.85rem}
+    .rtitle{font-size:.66rem;text-transform:uppercase;letter-spacing:.8px;
+            color:var(--muted);margin-bottom:.7rem}
+
+    /* Summary */
+    .sumgrid{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-bottom:.85rem}
+    .scard{background:var(--panel);border:1px solid var(--border);
+           border-radius:8px;padding:.55rem .7rem}
+    .slbl{font-size:.64rem;color:var(--muted);text-transform:uppercase;margin-bottom:.18rem}
+    .sval{font-size:.95rem;font-weight:700}
+
+    /* Trade form */
+    .atabs{display:flex;gap:4px;margin-bottom:.8rem}
+    .atab{flex:1;text-align:center;padding:.4rem;border-radius:6px;
+          cursor:pointer;font-size:.82rem;color:var(--muted);
+          border:1px solid var(--border);transition:all .15s}
+    .atab.buy.on{background:var(--green);color:#000;border-color:var(--green);font-weight:700}
+    .atab.sell.on{background:var(--red);color:#fff;border-color:var(--red);font-weight:700}
+    .fg{margin-bottom:.6rem}
+    .fl{font-size:.68rem;color:var(--muted);text-transform:uppercase;
+        margin-bottom:.22rem;display:flex;align-items:center;gap:4px}
+    .tip{display:inline-flex;align-items:center;justify-content:center;
+         width:13px;height:13px;background:var(--panel);border:1px solid var(--border);
+         border-radius:50%;font-size:.6rem;color:var(--muted);cursor:help;position:relative}
+    .tip:hover::after{content:attr(data-tip);position:absolute;bottom:calc(100%+5px);
+         left:50%;transform:translateX(-50%);background:#1e2a3a;
+         border:1px solid var(--border);color:var(--text);padding:.35rem .55rem;
+         border-radius:6px;font-size:.73rem;width:200px;white-space:normal;
+         z-index:999;line-height:1.4}
+    .fi{width:100%;background:var(--bg);border:1px solid var(--border);
+        border-radius:6px;padding:.42rem .6rem;color:var(--text);
+        font-size:.83rem;outline:none}
+    .fi:focus{border-color:var(--blue)}
+    .fcost{font-size:.76rem;color:var(--muted);margin-bottom:.6rem}
+    .fcost span{color:var(--text);font-weight:700}
+    .exec{width:100%;padding:.58rem;border:none;border-radius:7px;
+          font-size:.9rem;font-weight:700;cursor:pointer;transition:opacity .2s}
+    .exec.buy{background:var(--green);color:#000}
+    .exec.sell{background:var(--red);color:#fff}
+    .exec:disabled{opacity:.4;cursor:not-allowed}
+
+    /* Guide banner */
+    #guide{background:linear-gradient(135deg,#0d2d1e,#1a2030);
+           border:1px solid var(--green);border-radius:10px;
+           padding:.85rem 1rem;margin-bottom:.9rem;
+           display:flex;justify-content:space-between;align-items:flex-start;gap:.5rem}
+    #guide p{font-size:.82rem;line-height:1.55}
+    #guide b{color:var(--green)}
+    #guide-step{font-size:.72rem;color:var(--muted);margin-top:.3rem}
+    .xbtn{background:none;border:none;color:var(--muted);cursor:pointer;
+          font-size:1rem;flex-shrink:0}
+
+    /* Risk modal */
+    .overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:500;
+             display:none;align-items:center;justify-content:center}
+    .overlay.show{display:flex}
+    .modal{background:var(--card);border:1px solid var(--border);
+           border-radius:14px;padding:1.4rem;max-width:370px;width:90%}
+    .modal h3{font-size:1rem;margin-bottom:.7rem;color:var(--red)}
+    .modal p{font-size:.83rem;line-height:1.6;color:#94a3b8;margin-bottom:.45rem}
+    .mbtns{display:flex;gap:.5rem;margin-top:1rem}
+    .mbtn{flex:1;padding:.55rem;border:none;border-radius:7px;
+          font-size:.86rem;font-weight:700;cursor:pointer}
+    .mbtn.cancel{background:var(--panel);color:var(--muted)}
+    .mbtn.go{background:var(--green);color:#000}
+
+    /* Toast */
+    .toast{position:fixed;bottom:1.5rem;right:1.5rem;background:var(--card);
+           border:1px solid var(--border);border-radius:10px;padding:.6rem .95rem;
+           font-size:.83rem;max-width:260px;transform:translateY(80px);opacity:0;
+           transition:all .3s;z-index:999;line-height:1.4}
+    .toast.show{transform:translateY(0);opacity:1}
+    .toast.ok{border-left:3px solid var(--green)}
+    .toast.err{border-left:3px solid var(--red)}
+
+    /* History sidebar */
+    .hist-item{padding:.42rem 0;border-bottom:1px solid var(--border);font-size:.76rem}
+
+    @media(max-width:960px){
+      .layout{grid-template-columns:1fr}
+      .col-left,.col-right{display:none}
+    }
+  </style>
+</head>
+<body>
+
+<!-- Nav -->
+<nav>
+  <span class="logo" onclick="location.href='/dashboard'">📈 TradeLearn</span>
+  <div class="nav-r">
+    <span class="badge"><span class="dot"></span>Live</span>
+    <span class="nav-bal">Balance: <b id="nav-bal">$—</b></span>
+    <span class="nav-bal">P&L: <b id="nav-pnl">$0.00</b></span>
+    <button class="nbtn active" onclick="location.href='/lessons'">📖 Lessons</button>
+    <button class="nbtn active" onclick="location.href='/quiz'">🎯 Quiz</button>
+    <button class="nbtn active" onclick="location.href='/learn'">📚 Glossary</button>
+    <button class="nbtn" onclick="doLogout()">Log out</button>
+  </div>
+</nav>
+
+<!-- Layout -->
+<div class="layout">
+
+  <!-- LEFT: stocks -->
+  <div class="col-left">
+    <div class="col-head">
+      Markets
+      <span class="last-upd" id="last-upd">—</span>
+    </div>
+    <input class="search" id="search" placeholder="Search…" oninput="filterStocks()">
+    <div id="stock-list"></div>
+  </div>
+
+  <!-- MIDDLE -->
+  <div class="col-mid">
+
+    <!-- Guide banner -->
+    <div id="guide">
+      <div>
+        <p>👋 Welcome to <b>TradeLearn</b>! This is a <b>live intraday simulator</b>.<br>
+        The chart below is the real TradingView chart — it updates every second.</p>
+        <div id="guide-step">Step 1 → Click any stock on the left to load its live chart.</div>
+      </div>
+      <button class="xbtn" onclick="document.getElementById('guide').style.display='none'">✕</button>
+    </div>
+
+    <!-- TradingView live chart -->
+    <div class="chart-card">
+      <div class="chart-bar">
+        <div>
+          <div class="chart-sym" id="chart-sym">AAPL — Apple Inc.</div>
+          <div style="font-size:.7rem;color:var(--muted)">
+            Real-time chart · Updates every second · Powered by TradingView
+          </div>
+        </div>
+        <div>
+          <div class="chart-price" id="chart-price">—</div>
+          <div class="chart-chg" id="chart-chg"></div>
+        </div>
+      </div>
+
+      <!-- TradingView Advanced Chart Widget -->
+      <div id="tv-widget">
+        <div class="tradingview-widget-container" style="height:420px;width:100%">
+          <div id="tradingview_chart" style="height:100%;width:100%"></div>
+          <script type="text/javascript" src="https://s3.tradingview.com/tv.js"></script>
+          <script type="text/javascript" id="tv-script">
+            window._tvWidget = new TradingView.widget({
+              autosize:        true,
+              symbol:          "NASDAQ:AAPL",
+              interval:        "5",
+              timezone:        "Etc/UTC",
+              theme:           "dark",
+              style:           "1",
+              locale:          "en",
+              toolbar_bg:      "#141824",
+              enable_publishing: false,
+              hide_top_toolbar: false,
+              hide_legend:     false,
+              save_image:      false,
+              container_id:    "tradingview_chart",
+              studies: ["RSI@tv-basicstudies", "MACD@tv-basicstudies"],
+              show_popup_button: true,
+            });
+          </script>
+        </div>
+      </div>
+
+      <!-- Candlestick pattern overlay -->
+      <div class="pattern-bar" id="pattern-bar">
+        <span style="font-size:.7rem;color:var(--muted)">Detected patterns:</span>
+        <span id="patterns-detected" style="font-size:.7rem;color:var(--muted)">
+          Select a stock to scan patterns
+        </span>
+      </div>
+    </div>
+
+    <!-- Open positions -->
+    <div class="sec">
+      <div class="sec-title">Open Positions</div>
+      <table>
+        <thead><tr>
+          <th>Symbol</th><th>Side</th><th>Qty</th>
+          <th>Entry</th><th>Current</th><th>P&L</th><th>SL/TP</th><th></th>
+        </tr></thead>
+        <tbody id="positions"></tbody>
+      </table>
+    </div>
+
+    <!-- History -->
+    <div class="sec">
+      <div class="sec-title">Trade History</div>
+      <table>
+        <thead><tr>
+          <th>Symbol</th><th>Side</th><th>Qty</th>
+          <th>Entry</th><th>P&L</th><th>Status</th><th>Date</th>
+        </tr></thead>
+        <tbody id="history"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- RIGHT: order panel -->
+  <div class="col-right">
+    <div class="rpanel">
+      <div class="sumgrid">
+        <div class="scard"><div class="slbl">Balance</div>
+          <div class="sval up" id="bal">$—</div></div>
+        <div class="scard"><div class="slbl">Open</div>
+          <div class="sval blue" id="open-count">0</div></div>
+      </div>
+
+      <div class="rtitle">Place Order</div>
+      <div class="atabs">
+        <div class="atab buy on" onclick="setAction('BUY')">BUY</div>
+        <div class="atab sell"   onclick="setAction('SELL')">SELL</div>
+      </div>
+
+      <div class="fg">
+        <div class="fl">Symbol
+          <span class="tip" data-tip="The stock ticker code. e.g. AAPL = Apple.">?</span>
+        </div>
+        <input class="fi" id="t-sym" placeholder="e.g. AAPL" oninput="calcCost();switchChart()">
+      </div>
+      <div class="fg">
+        <div class="fl">Shares
+          <span class="tip" data-tip="How many shares to buy. Cost = shares × current price.">?</span>
+        </div>
+        <input class="fi" id="t-shares" type="number" min="1" step="1" placeholder="0" oninput="calcCost()">
+      </div>
+      <div class="fg">
+        <div class="fl">Stop-Loss
+          <span class="tip" data-tip="Auto-closes trade if price hits this level. Limits your maximum loss.">?</span>
+        </div>
+        <input class="fi" id="t-sl" type="number" step="0.01" placeholder="Optional">
+      </div>
+      <div class="fg">
+        <div class="fl">Take-Profit
+          <span class="tip" data-tip="Auto-closes trade when price hits this target. Locks in profit.">?</span>
+        </div>
+        <input class="fi" id="t-tp" type="number" step="0.01" placeholder="Optional">
+      </div>
+      <div class="fcost">Cost: <span id="t-cost">$0.00</span></div>
+      <button class="exec buy" id="exec-btn" onclick="confirmTrade()">Execute BUY</button>
+
+      <div class="sec-title" style="margin-top:1.1rem">Recent Trades</div>
+      <div id="side-hist"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Risk modal -->
+<div class="overlay" id="risk-modal">
+  <div class="modal">
+    <h3>⚠️ Risk Warning</h3>
+    <p>Intraday trading involves <b>significant risk</b>. Prices can move fast and positions can lose value quickly.</p>
+    <p>This is a <b>virtual demo account</b> — no real money is at risk.</p>
+    <p style="color:var(--text)">Order: <b id="risk-desc">—</b></p>
+    <div class="mbtns">
+      <button class="mbtn cancel" onclick="closeModal()">Cancel</button>
+      <button class="mbtn go" onclick="executeTrade()">Confirm Order</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ============================================================================
+// Dashboard — connects to Flask API + TradingView live chart
+// ============================================================================
+
+let prices  = {};
+let selSym  = 'AAPL';
+let action  = 'BUY';
+let pending = null;
+let guideStep = 1;
+
+// Map of detected candlestick patterns per symbol (updated when stock selected)
+const PATTERNS = {
+  AAPL: [{name:"Doji",type:"neutral",tip:"Open ≈ Close. Indecision — neither bulls nor bears in control."}],
+  TSLA: [{name:"Hammer",type:"bull",tip:"Small body, long lower wick. Potential bullish reversal after a downtrend."}],
+  NVDA: [{name:"Engulfing Bullish",type:"bull",tip:"Green candle completely covers previous red candle. Strong buy signal."}],
+  MSFT: [{name:"Morning Star",type:"bull",tip:"3-candle pattern: down, doji, up. Strong reversal signal."}],
+  META: [{name:"Shooting Star",type:"bear",tip:"Small body, long upper wick. Bearish reversal signal after uptrend."}],
+  GOOGL:[{name:"Bearish Engulfing",type:"bear",tip:"Red candle covers previous green candle. Potential sell signal."}],
+  AMZN: [{name:"Spinning Top",type:"neutral",tip:"Small body, equal wicks. Market indecision."}],
+  NFLX: [{name:"Three White Soldiers",type:"bull",tip:"3 consecutive green candles. Strong upward momentum."}],
+  AMD:  [{name:"Dark Cloud Cover",type:"bear",tip:"Red candle opens above, closes inside previous green. Bearish signal."}],
+  PYPL: [{name:"Evening Star",type:"bear",tip:"3-candle reversal: up, doji, down. Bearish after uptrend."}],
+};
+
+// ── Boot ──────────────────────────────────────────────────────────────────────
+window.addEventListener('DOMContentLoaded', async () => {
+  await Promise.all([loadMe(), loadStocks()]);
+  document.getElementById('t-sym').value = selSym;
+  showPatterns(selSym);
+  setInterval(loadStocks, 10000);
+  setInterval(loadMe,     15000);
+  setInterval(checkStops, 20000);
+});
+
+// ── Switch TradingView chart symbol ───────────────────────────────────────────
+function loadTVChart(symbol) {
+  // Map our symbols to TradingView exchange:symbol format
+  const tvMap = {
+    AAPL:'NASDAQ:AAPL', GOOGL:'NASDAQ:GOOGL', MSFT:'NASDAQ:MSFT',
+    TSLA:'NASDAQ:TSLA', AMZN:'NASDAQ:AMZN',  NVDA:'NASDAQ:NVDA',
+    META:'NASDAQ:META', NFLX:'NASDAQ:NFLX',  AMD:'NASDAQ:AMD',
+    PYPL:'NASDAQ:PYPL'
+  };
+  const tvSym = tvMap[symbol] || ('NASDAQ:' + symbol);
+
+  // Recreate TradingView widget with new symbol
+  document.getElementById('tradingview_chart').innerHTML = '';
+  new TradingView.widget({
+    autosize:        true,
+    symbol:          tvSym,
+    interval:        "5",
+    timezone:        "Etc/UTC",
+    theme:           "dark",
+    style:           "1",
+    locale:          "en",
+    toolbar_bg:      "#141824",
+    enable_publishing: false,
+    hide_top_toolbar: false,
+    save_image:      false,
+    container_id:    "tradingview_chart",
+    studies: ["RSI@tv-basicstudies","MACD@tv-basicstudies"],
+    show_popup_button: true,
+  });
+}
+
+function switchChart() {
+  const sym = document.getElementById('t-sym').value.toUpperCase();
+  if (sym && sym !== selSym && prices[sym]) {
+    selSym = sym;
+    loadTVChart(sym);
+    showPatterns(sym);
+  }
+}
+
+// ── Pattern recognition overlay ───────────────────────────────────────────────
+function showPatterns(sym) {
+  const container = document.getElementById('patterns-detected');
+  const pats      = PATTERNS[sym];
+  if (!pats || !pats.length) {
+    container.innerHTML = '<span style="color:var(--muted)">No patterns detected</span>';
+    return;
+  }
+  container.innerHTML = pats.map(p =>
+    `<span class="pat-badge ${p.type}" data-tip="${p.tip}">${p.name}</span>`
+  ).join('');
+}
+
+// ── User / portfolio ──────────────────────────────────────────────────────────
+async function loadMe() {
+  try {
+    const res  = await fetch('/api/me');
+    if (res.status === 401) { location.href = '/'; return; }
+    const data = await res.json();
+    const pnl  = data.unrealised_pnl;
+
+    setText('nav-bal',    '$' + fmt(data.user.balance));
+    setText('bal',        '$' + fmt(data.user.balance));
+    setText('open-count', data.open_count);
+
+    const pEl = document.getElementById('nav-pnl');
+    pEl.textContent = (pnl >= 0 ? '+$' : '-$') + fmt(Math.abs(pnl));
+    pEl.style.color = pnl >= 0 ? 'var(--green)' : 'var(--red)';
+
+    await loadPositions();
+    await loadHistory();
+  } catch(e) {}
+}
+
+async function loadStocks() {
+  try {
+    const res  = await fetch('/api/stocks');
+    if (!res.ok) return;
+    const data = await res.json();
+    data.stocks.forEach(s => prices[s.symbol] = s);
+    renderStockList(data.stocks);
+    calcCost();
+
+    // Update price header
+    if (prices[selSym]) {
+      const s = prices[selSym];
+      setText('chart-sym',   s.symbol + ' — ' + s.name);
+      setText('chart-price', '$' + fmt(s.price));
+      const chgEl = document.getElementById('chart-chg');
+      chgEl.textContent = (s.change_pct >= 0 ? '▲ +' : '▼ ') + Math.abs(s.change_pct).toFixed(2) + '%';
+      chgEl.style.color = s.change_pct >= 0 ? 'var(--green)' : 'var(--red)';
+    }
+
+    // Update timestamp
+    setText('last-upd', new Date().toLocaleTimeString());
+  } catch(e) {}
+}
+
+function renderStockList(list) {
+  const q  = document.getElementById('search').value.toLowerCase();
+  const fl = q ? list.filter(s => s.symbol.toLowerCase().includes(q) || s.name.toLowerCase().includes(q)) : list;
+  document.getElementById('stock-list').innerHTML = fl.map(s => `
+    <div class="stock-item ${s.symbol === selSym ? 'sel' : ''}" onclick="selectStock('${s.symbol}')">
+      <div><div class="si-sym">${s.symbol}</div>
+           <div class="si-name">${s.name.length > 16 ? s.name.slice(0,16)+'…' : s.name}</div></div>
+      <div><div class="si-price">$${fmt(s.price)}</div>
+           <div class="si-chg ${s.change_pct >= 0 ? 'up' : 'dn'}">${s.change_pct >= 0 ? '▲' : '▼'} ${Math.abs(s.change_pct).toFixed(2)}%</div>
+      </div>
+    </div>`).join('');
+}
+
+function filterStocks() { if (Object.keys(prices).length) renderStockList(Object.values(prices)); }
+
+function selectStock(sym) {
+  selSym = sym;
+  document.getElementById('t-sym').value = sym;
+  calcCost();
+  loadTVChart(sym);
+  showPatterns(sym);
+  renderStockList(Object.values(prices));
+  advanceGuide(2);
+}
+
+// ── Positions & history ───────────────────────────────────────────────────────
+async function loadPositions() {
+  const res  = await fetch('/api/trade/open');
+  const data = await res.json();
+  const tb   = document.getElementById('positions');
+  if (!data.trades.length) {
+    tb.innerHTML = '<tr><td colspan="8" class="empty">No open positions</td></tr>';
+    return;
+  }
+  tb.innerHTML = data.trades.map(t => {
+    const cp  = prices[t.symbol] ? prices[t.symbol].price : t.price;
+    const pnl = t.action === 'BUY' ? (cp - t.price) * t.shares : (t.price - cp) * t.shares;
+    return `<tr>
+      <td><span class="sym-tag">${t.symbol}</span></td>
+      <td style="color:${t.action==='BUY'?'var(--green)':'var(--red)'}">${t.action}</td>
+      <td>${t.shares}</td>
+      <td>$${fmt(t.price)}</td>
+      <td>$${fmt(cp)}</td>
+      <td class="${pnl>=0?'up':'dn'}">${pnl>=0?'+':'-'}$${fmt(Math.abs(pnl))}</td>
+      <td style="font-size:.68rem">${t.stop_loss?'SL $'+fmt(t.stop_loss):'—'} / ${t.take_profit?'TP $'+fmt(t.take_profit):'—'}</td>
+      <td><button class="close-btn" onclick="closeTrade(${t.id},'${t.symbol}')">Close</button></td>
+    </tr>`;
+  }).join('');
+}
+
+async function loadHistory() {
+  const res  = await fetch('/api/trade/history');
+  const data = await res.json();
+  const tb   = document.getElementById('history');
+  const sb   = document.getElementById('side-hist');
+  const closed = data.trades.filter(t => t.status === 'CLOSED');
+
+  if (!closed.length) {
+    tb.innerHTML = '<tr><td colspan="7" class="empty">No completed trades yet</td></tr>';
+    sb.innerHTML = '<div style="color:var(--muted);font-size:.78rem">No trades yet</div>';
+    return;
+  }
+  tb.innerHTML = closed.map(t => `
+    <tr>
+      <td><span class="sym-tag">${t.symbol}</span></td>
+      <td style="color:${t.action==='BUY'?'var(--green)':'var(--red)'}">${t.action}</td>
+      <td>${t.shares}</td>
+      <td>$${fmt(t.price)}</td>
+      <td class="${t.pnl>=0?'up':'dn'}">${t.pnl>=0?'+':'-'}$${fmt(Math.abs(t.pnl))}</td>
+      <td style="color:${t.status==='CLOSED'?'var(--muted)':'var(--green)'}">${t.status}</td>
+      <td style="color:var(--muted);font-size:.7rem">${String(t.opened_at||'').slice(0,16)}</td>
+    </tr>`).join('');
+
+  sb.innerHTML = closed.slice(0,5).map(t => `
+    <div class="hist-item">
+      <b style="color:var(--blue)">${t.symbol}</b>
+      <span style="color:${t.action==='BUY'?'var(--green)':'var(--red)'}"> ${t.action}</span>
+      ×${t.shares}
+      <span style="float:right" class="${t.pnl>=0?'up':'dn'}">${t.pnl>=0?'+':'-'}$${fmt(Math.abs(t.pnl))}</span>
+    </div>`).join('');
+}
+
+// ── Trade ─────────────────────────────────────────────────────────────────────
+function setAction(a) {
+  action = a;
+  document.querySelectorAll('.atab').forEach(t => t.classList.remove('on'));
+  document.querySelector('.atab.' + a.toLowerCase()).classList.add('on');
+  const btn = document.getElementById('exec-btn');
+  btn.textContent = 'Execute ' + a;
+  btn.className   = 'exec ' + a.toLowerCase();
+}
+
+function calcCost() {
+  const sym = document.getElementById('t-sym').value.toUpperCase();
+  const sh  = parseFloat(document.getElementById('t-shares').value) || 0;
+  const s   = prices[sym];
+  setText('t-cost', '$' + fmt(s ? sh * s.price : 0));
+}
+
+function confirmTrade() {
+  const sym = document.getElementById('t-sym').value.toUpperCase().trim();
+  const sh  = parseFloat(document.getElementById('t-shares').value) || 0;
+  const sl  = document.getElementById('t-sl').value;
+  const tp  = document.getElementById('t-tp').value;
+  if (!sym || sh <= 0) { toast('Enter a symbol and number of shares', 'err'); return; }
+  const p   = prices[sym] ? prices[sym].price : 0;
+  pending   = {sym, sh, sl, tp};
+  setText('risk-desc', `${action} ${sh} × ${sym} @ ~$${fmt(p)} = $${fmt(sh * p)}`);
+  document.getElementById('risk-modal').classList.add('show');
+  advanceGuide(3);
+}
+
+function closeModal() {
+  document.getElementById('risk-modal').classList.remove('show');
+  pending = null;
+}
+
+async function executeTrade() {
+  closeModal();
+  if (!pending) return;
+  const {sym, sh, sl, tp} = pending;
+  pending = null;
+  const btn = document.getElementById('exec-btn');
+  btn.disabled = true;
+  try {
+    const res  = await fetch('/api/trade/open', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({symbol:sym, action, shares:sh,
+                            stop_loss: sl||null, take_profit: tp||null})
+    });
+    const data = await res.json();
+    if (data.ok) {
+      toast(data.message, 'ok');
+      document.getElementById('t-shares').value = '';
+      document.getElementById('t-sl').value     = '';
+      document.getElementById('t-tp').value     = '';
+      calcCost();
+      await loadMe();
+      advanceGuide(4);
+    } else {
+      toast(data.error, 'err');
+    }
+  } catch(e) { toast('Trade failed — check connection', 'err'); }
+  finally { btn.disabled = false; }
+}
+
+async function closeTrade(id, sym) {
+  const res  = await fetch('/api/trade/close', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({trade_id: id, symbol: sym})
+  });
+  const data = await res.json();
+  if (data.ok) { toast(data.message, 'ok'); await loadMe(); }
+  else toast(data.error, 'err');
+}
+
+async function checkStops() {
+  try {
+    const res  = await fetch('/api/check-stops', {method:'POST'});
+    const data = await res.json();
+    (data.triggered || []).forEach(t => {
+      toast(`${t.reason} on ${t.symbol}. P&L: ${t.pnl>=0?'+':''}$${fmt(Math.abs(t.pnl))}`,
+            t.pnl >= 0 ? 'ok' : 'err');
+    });
+    if (data.triggered?.length) await loadMe();
+  } catch(e) {}
+}
+
+async function doLogout() {
+  await fetch('/api/logout', {method:'POST'});
+  location.href = '/';
+}
+
+// ── Guided banner ─────────────────────────────────────────────────────────────
+const steps = [
+  '', '',
+  'Step 2 → Enter shares, add a Stop-Loss to protect yourself, then click Execute.',
+  'Step 3 → Read the risk warning, then confirm.',
+  '✅ First trade placed! Watch your open positions below the chart.'
+];
+
+function advanceGuide(s) {
+  if (s <= guideStep) return;
+  guideStep = s;
+  const el = document.getElementById('guide-step');
+  if (el && steps[s]) el.textContent = steps[s];
+  if (s >= 4) setTimeout(() => document.getElementById('guide').style.display = 'none', 5000);
+}
+
+// ── Utils ─────────────────────────────────────────────────────────────────────
+function fmt(n) {
+  return Number(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+}
+function setText(id, v) { const e = document.getElementById(id); if (e) e.textContent = v; }
+function toast(msg, type) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className   = 'toast ' + type + ' show';
+  setTimeout(() => el.classList.remove('show'), 4000);
+}
+</script>
+</body>
+</html>

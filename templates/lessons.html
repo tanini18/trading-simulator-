@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>TradeLearn — Lessons</title>
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box}
+    body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+         background:#0b0f1a;color:#e2e8f0;min-height:100vh}
+    nav{background:#141824;border-bottom:1px solid #1e2a3a;padding:0 1.5rem;
+        height:52px;display:flex;align-items:center;justify-content:space-between}
+    .logo{font-size:1.1rem;font-weight:800;color:#00d4aa}
+    .back{background:none;border:1px solid #1e2a3a;color:#64748b;
+          padding:.28rem .7rem;border-radius:6px;cursor:pointer;font-size:.8rem}
+    .back:hover{border-color:#00d4aa;color:#00d4aa}
+
+    .page{max-width:900px;margin:0 auto;padding:1.5rem}
+    h1{font-size:1.5rem;font-weight:800;margin-bottom:.3rem}
+    .sub{color:#64748b;font-size:.88rem;margin-bottom:1.75rem}
+
+    /* Progress */
+    .progress-bar{background:#1a2030;border-radius:20px;height:6px;margin-bottom:2rem}
+    .progress-fill{height:100%;background:#00d4aa;border-radius:20px;transition:width .4s}
+
+    /* Lesson list */
+    .lesson-grid{display:grid;gap:.75rem}
+    .lesson-card{background:#141824;border:1px solid #1e2a3a;border-radius:12px;
+                 padding:1.1rem 1.25rem;cursor:pointer;transition:all .2s;
+                 display:flex;align-items:flex-start;gap:1rem}
+    .lesson-card:hover{border-color:#3b82f6;background:#1a2030}
+    .lesson-card.done{border-color:#00d4aa;opacity:.8}
+    .lesson-card.locked{opacity:.4;cursor:not-allowed}
+    .lesson-num{min-width:36px;height:36px;border-radius:50%;display:flex;
+                align-items:center;justify-content:center;font-size:.85rem;
+                font-weight:800;border:2px solid #1e2a3a}
+    .lesson-num.done{background:#0d2d1e;border-color:#00d4aa;color:#00d4aa}
+    .lesson-num.active{background:#1e3a5f;border-color:#3b82f6;color:#3b82f6}
+    .lesson-num.locked{background:#1a2030;border-color:#1e2a3a;color:#64748b}
+    .lesson-body h3{font-size:.95rem;font-weight:700;margin-bottom:.3rem}
+    .lesson-body p{font-size:.82rem;color:#94a3b8;line-height:1.55}
+    .lesson-tag{display:inline-block;font-size:.68rem;background:#1a2030;
+                border:1px solid #1e2a3a;border-radius:12px;padding:1px 7px;
+                margin-top:.4rem;color:#64748b}
+
+    /* Modal lesson viewer */
+    .overlay{position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:500;
+             display:none;align-items:center;justify-content:center;padding:1rem}
+    .overlay.show{display:flex}
+    .modal{background:#141824;border:1px solid #1e2a3a;border-radius:16px;
+           padding:1.75rem;max-width:620px;width:100%;max-height:85vh;overflow-y:auto}
+    .modal h2{font-size:1.25rem;font-weight:800;margin-bottom:.5rem;color:#e2e8f0}
+    .modal .lesson-content{font-size:.88rem;line-height:1.7;color:#94a3b8}
+    .modal .lesson-content h4{color:#e2e8f0;margin:1rem 0 .4rem;font-size:.95rem}
+    .modal .lesson-content .example{background:#1a2030;border-left:3px solid #3b82f6;
+           padding:.65rem .85rem;border-radius:0 8px 8px 0;margin:.75rem 0;font-size:.84rem}
+    .modal .lesson-content .key{background:#0d2d1e;border:1px solid #065f46;
+           border-radius:8px;padding:.65rem .85rem;margin:.75rem 0;color:#34d399;font-size:.84rem}
+    .mbtns{display:flex;gap:.75rem;margin-top:1.25rem}
+    .mbtn{flex:1;padding:.6rem;border:none;border-radius:8px;font-size:.9rem;
+          font-weight:700;cursor:pointer}
+    .mbtn.close{background:#1a2030;color:#64748b}
+    .mbtn.next{background:#00d4aa;color:#000}
+    .mbtn.quiz{background:#3b82f6;color:#fff}
+  </style>
+</head>
+<body>
+<nav>
+  <span class="logo">📈 TradeLearn</span>
+  <button class="back" onclick="location.href='/dashboard'">← Dashboard</button>
+</nav>
+
+<div class="page">
+  <h1>📖 Beginner Lessons</h1>
+  <p class="sub">Complete all 6 lessons before you start trading. Each takes ~3 minutes.</p>
+  <div class="progress-bar"><div class="progress-fill" id="prog" style="width:0%"></div></div>
+  <div class="lesson-grid" id="lessons"></div>
+</div>
+
+<!-- Lesson modal -->
+<div class="overlay" id="modal">
+  <div class="modal">
+    <h2 id="m-title">—</h2>
+    <div class="lesson-content" id="m-body"></div>
+    <div class="mbtns">
+      <button class="mbtn close" onclick="closeLesson()">Close</button>
+      <button class="mbtn quiz" onclick="location.href='/quiz'">Take Quiz</button>
+      <button class="mbtn next" id="m-next" onclick="nextLesson()">Next Lesson →</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const LESSONS = [
+  {
+    title: "What is the Stock Market?",
+    tag: "Basics",
+    preview: "Learn what stocks are, how the market works, and why prices change.",
+    content: `
+      <h4>What is a stock?</h4>
+      <p>A stock is a tiny piece of ownership in a company. When you buy 1 share of Apple, you literally own a fraction of Apple Inc.</p>
+      <div class="example">📌 Apple has ~15 billion shares. Buy 1 share = own 1/15,000,000,000 of Apple.</div>
+
+      <h4>Why do prices change?</h4>
+      <p>Prices change because of <b>supply and demand</b>. If more people want to buy a stock than sell it, the price goes up. If more want to sell, the price drops.</p>
+      <div class="example">📌 Apple announces a new iPhone → more people want to buy AAPL → price goes up.</div>
+
+      <h4>What is intraday trading?</h4>
+      <p>Intraday means "within the day". You open and close all your trades on the same day. You never hold a stock overnight. Markets are open Monday–Friday, 9:30am–4:00pm (US Eastern Time).</p>
+      <div class="key">✅ Key point: In this simulator, you trade with $10,000 of virtual money. No real money is at risk.</div>
+    `
+  },
+  {
+    title: "Reading a Candlestick Chart",
+    tag: "Charts",
+    preview: "Understand what each candle means and how to read price movement.",
+    content: `
+      <h4>What is a candlestick?</h4>
+      <p>Each candle shows price movement over a time period (e.g. 5 minutes). It has 4 prices:</p>
+      <div class="example">
+        📌 <b>Open</b> — price at the start of the period<br>
+        📌 <b>Close</b> — price at the end<br>
+        📌 <b>High</b> — highest price reached<br>
+        📌 <b>Low</b> — lowest price reached
+      </div>
+
+      <h4>Colour meaning</h4>
+      <p><b style="color:#00d4aa">Green candle</b> = Close > Open (price went UP) 🟢<br>
+      <b style="color:#f43f5e">Red candle</b> = Close < Open (price went DOWN) 🔴</p>
+
+      <h4>The wicks</h4>
+      <p>The thin lines above and below the body are called <b>wicks</b>. The top wick shows how high the price went before falling back. The bottom wick shows how low it went before rising back.</p>
+      <div class="key">✅ Key point: A long bottom wick on a green candle = buyers pushed price back up strongly. Potentially bullish.</div>
+    `
+  },
+  {
+    title: "Candlestick Patterns",
+    tag: "Patterns",
+    preview: "Learn the 6 most common patterns traders use to predict price movement.",
+    content: `
+      <h4>🟢 Bullish Patterns (expect price to go UP)</h4>
+      <div class="example">
+        <b>Hammer</b> — Small body at top, long bottom wick. Price was pushed down but buyers recovered it. Buy signal.<br><br>
+        <b>Bullish Engulfing</b> — Green candle completely covers previous red candle. Strong buying pressure.<br><br>
+        <b>Morning Star</b> — 3 candles: red, tiny doji, green. Classic reversal at the bottom of a downtrend.
+      </div>
+
+      <h4>🔴 Bearish Patterns (expect price to go DOWN)</h4>
+      <div class="example">
+        <b>Shooting Star</b> — Small body at bottom, long upper wick. Price shot up but sellers pushed it back. Sell signal.<br><br>
+        <b>Bearish Engulfing</b> — Red candle covers previous green. Strong selling pressure.<br><br>
+        <b>Evening Star</b> — 3 candles: green, tiny doji, red. Reversal at the top of an uptrend.
+      </div>
+      <div class="key">✅ Key point: Patterns are signals, not guarantees. Always use a stop-loss.</div>
+    `
+  },
+  {
+    title: "Buying and Selling",
+    tag: "Trading",
+    preview: "How to open a BUY or SELL SHORT position and when to use each.",
+    content: `
+      <h4>Going LONG (BUY)</h4>
+      <p>You buy shares expecting the price to <b>go UP</b>. You profit when you sell at a higher price.</p>
+      <div class="example">📌 BUY 10 AAPL at $180 → price rises to $190 → SELL → profit = (190-180) × 10 = <b>+$100</b></div>
+
+      <h4>Going SHORT (SELL)</h4>
+      <p>You borrow shares and sell them, expecting the price to <b>go DOWN</b>. You profit by buying them back cheaper.</p>
+      <div class="example">📌 SELL SHORT 10 TSLA at $175 → price falls to $165 → close → profit = (175-165) × 10 = <b>+$100</b></div>
+
+      <h4>How to calculate your cost</h4>
+      <p>Cost = Number of shares × Current price</p>
+      <div class="example">📌 Buy 5 shares of NVDA at $875 = <b>$4,375</b> deducted from your balance.</div>
+      <div class="key">✅ Key point: You can only buy as many shares as your balance allows.</div>
+    `
+  },
+  {
+    title: "Stop-Loss & Take-Profit",
+    tag: "Risk",
+    preview: "The two most important tools for protecting your money.",
+    content: `
+      <h4>Stop-Loss</h4>
+      <p>A stop-loss automatically closes your trade if the price moves <b>against</b> you by a set amount. It limits how much you can lose.</p>
+      <div class="example">📌 You BUY AAPL at $185. You set stop-loss at $180.<br>
+      If AAPL drops to $180 → trade closes automatically → max loss = $5 × shares.</div>
+
+      <h4>Take-Profit</h4>
+      <p>Take-profit automatically closes your trade when the price reaches your <b>target</b>. It locks in your profit so you don't have to watch the screen constantly.</p>
+      <div class="example">📌 You BUY TSLA at $175. You set take-profit at $185.<br>
+      When TSLA hits $185 → trade closes → profit locked in = $10 × shares.</div>
+
+      <h4>Risk/Reward Ratio</h4>
+      <p>Professional traders aim for at least 1:2 risk/reward. Risk $5 to make $10.</p>
+      <div class="key">✅ Key point: Never trade without a stop-loss. Even experts get it wrong.</div>
+    `
+  },
+  {
+    title: "Support & Resistance",
+    tag: "Analysis",
+    preview: "Find natural price levels where stocks tend to bounce or stall.",
+    content: `
+      <h4>Support Level</h4>
+      <p>A price level where a falling stock tends to <b>bounce back up</b>. Think of it as a floor. Buyers step in at this price.</p>
+      <div class="example">📌 TSLA keeps bouncing at $170. Every time it drops to $170, buyers push it back up. $170 is strong support.</div>
+
+      <h4>Resistance Level</h4>
+      <p>A price level where a rising stock tends to <b>stall and fall back</b>. Think of it as a ceiling. Sellers dominate at this price.</p>
+      <div class="example">📌 AAPL keeps stopping at $190. Every time it reaches $190, sellers push it back down. $190 is resistance.</div>
+
+      <h4>How to use them</h4>
+      <p>• Buy near support (price likely to bounce up)<br>
+      • Sell or take profit near resistance (price likely to fall back)<br>
+      • Set stop-loss just below support</p>
+      <div class="key">✅ Key point: Use the TradingView chart's drawing tools to mark support/resistance lines.</div>
+    `
+  }
+];
+
+let completed = JSON.parse(localStorage.getItem('lessons_done') || '[]');
+let currentLesson = 0;
+
+function render() {
+  const pct = Math.round((completed.length / LESSONS.length) * 100);
+  document.getElementById('prog').style.width = pct + '%';
+
+  document.getElementById('lessons').innerHTML = LESSONS.map((l, i) => {
+    const done   = completed.includes(i);
+    const active = !done && (i === 0 || completed.includes(i - 1));
+    const locked = !done && !active;
+    const cls    = done ? 'done' : active ? 'active' : 'locked';
+    return `
+      <div class="lesson-card ${done?'done':''} ${locked?'locked':''}"
+           onclick="${locked ? '' : 'openLesson('+i+')'}">
+        <div class="lesson-num ${cls}">${done ? '✓' : i+1}</div>
+        <div class="lesson-body">
+          <h3>${l.title}</h3>
+          <p>${l.preview}</p>
+          <span class="lesson-tag">${l.tag}</span>
+          ${done ? '<span class="lesson-tag" style="color:#00d4aa;border-color:#00d4aa">✓ Complete</span>' : ''}
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function openLesson(i) {
+  currentLesson = i;
+  document.getElementById('m-title').textContent = `Lesson ${i+1}: ${LESSONS[i].title}`;
+  document.getElementById('m-body').innerHTML    = LESSONS[i].content;
+  document.getElementById('m-next').style.display = i < LESSONS.length - 1 ? 'block' : 'none';
+  document.getElementById('modal').classList.add('show');
+
+  // Mark as completed
+  if (!completed.includes(i)) {
+    completed.push(i);
+    localStorage.setItem('lessons_done', JSON.stringify(completed));
+    render();
+  }
+}
+
+function closeLesson() {
+  document.getElementById('modal').classList.remove('show');
+}
+
+function nextLesson() {
+  if (currentLesson < LESSONS.length - 1) openLesson(currentLesson + 1);
+}
+
+render();
+</script>
+</body>
+</html>
